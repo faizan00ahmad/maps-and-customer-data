@@ -70,3 +70,13 @@ A submission needs a business name and a valid Pakistani phone number (checked i
 
 Open `/leads` (for example http://localhost:3000/leads), enter the team PIN, and the current `Edusoft Leads.xlsx` downloads.
 The PIN is set by `LEADS_PIN` in `.env.local`, which is never committed. After five wrong tries, that address is locked out for 10 minutes.
+
+## Deploying on Vercel
+
+1. Vercel project > Settings > Build and Deployment > **Root Directory** = `discovery-app`.
+2. Set up the Google Sheet with `google-sheet-apps-script.gs` (instructions at the top of that file).
+3. Settings > Environment Variables: `LEADS_PIN`, `GOOGLE_SHEET_WEBHOOK`, `GOOGLE_SHEET_SECRET`. Then redeploy.
+
+On Vercel the disk is not kept, so leads are saved only to the Google Sheet. If the Sheet cannot be reached,
+the customer sees an error instead of the lead being lost silently. `/leads` builds the Excel from the Sheet.
+The map needs `public/data/clients.json` in the repository, so keep the repository private.

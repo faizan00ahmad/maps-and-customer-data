@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readFile, stat } from "node:fs/promises";
 import { timingSafeEqual } from "node:crypto";
-import { LOG, XLSX, serial, syncWorkbook } from "@/lib/leads";
+import { LOG, USE_FILES, XLSX, serial, sheetRows, syncWorkbook, workbookFromRows } from "@/lib/leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,20 +32,36 @@ export async function POST(req: Request) {
   }
   tries.delete(who);
 
+  if (!USE_FILES) {
+    // on Vercel: build the Excel from the Google Sheet
+    try {
+      const rows = await sheetRows();
+      if (rows.length < 2) return NextResponse.json({ error: "No leads yet." }, { status: 404 });
+      return xlsx(await workbookFromRows(rows));
+    } catch (e) {
+      console.error("[leads] sheet read failed", e);
+      return NextResponse.json({ error: "Could not read the Google Sheet." }, { status: 502 });
+    }
+  }
+
   try {
     const file = await serial(async () => {
       try { await stat(LOG); await syncWorkbook(); } catch { /* no new leads, or the workbook is open in Excel */ }
       return readFile(XLSX);
     });
-    const name = `Edusoft Leads ${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" })}.xlsx`;
-    return new NextResponse(file, {
-      headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="${name}"`,
-        "Cache-Control": "no-store",
-      },
-    });
+    return xlsx(file);
   } catch {
     return NextResponse.json({ error: "No leads yet." }, { status: 404 });
   }
+}
+
+function xlsx(file: Buffer) {
+  const name = `Edusoft Leads ${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" })}.xlsx`;
+  return new NextResponse(new Uint8Array(file), {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "no-store",
+    },
+  });
 }

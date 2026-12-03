@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
 import { appendFile } from "node:fs/promises";
 import { checkPhone } from "@/lib/data";
-import { LOG, SHEET_WEBHOOK, num, serial, str, syncWorkbook, type Lead } from "@/lib/leads";
+import { LOG, USE_FILES, num, serial, str, syncWorkbook, toGoogleSheet, type Lead } from "@/lib/leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-async function toGoogleSheet(lead: Lead) {
-  if (!SHEET_WEBHOOK) return "off";
-  try {
-    const r = await fetch(SHEET_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), signal: AbortSignal.timeout(8000) });
-    return r.ok ? "ok" : `http ${r.status}`;
-  } catch (e) {
-    return `failed: ${(e as Error).message}`;
-  }
-}
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -45,13 +35,18 @@ export async function POST(req: Request) {
   };
 
   const job = serial(async () => {
-    await appendFile(LOG, JSON.stringify(lead) + "\n", "utf8");
-    let excel = "ok";
-    try { await syncWorkbook(); } catch (e) {
-      // usually the workbook is open in Excel; the log keeps the lead and the next submission catches up
-      excel = `skipped: ${(e as NodeJS.ErrnoException).code || (e as Error).message}`;
+    let excel = "off";
+    if (USE_FILES) {
+      await appendFile(LOG, JSON.stringify(lead) + "\n", "utf8");
+      excel = "ok";
+      try { await syncWorkbook(); } catch (e) {
+        // usually the workbook is open in Excel; the log keeps the lead and the next submission catches up
+        excel = `skipped: ${(e as NodeJS.ErrnoException).code || (e as Error).message}`;
+      }
     }
-    return { excel, sheet: await toGoogleSheet(lead) };
+    const sheet = await toGoogleSheet(lead);
+    if (!USE_FILES && sheet !== "ok") throw new Error(`google sheet ${sheet}`); // on Vercel the Sheet is the only copy
+    return { excel, sheet };
   });
 
   try {
