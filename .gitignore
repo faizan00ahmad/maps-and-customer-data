@@ -9,7 +9,7 @@ geocode_osm.json
 pin_queries.json
 review_app/clients.json
 discovery-app/public/data/
-leads*
+/leads*
 
 # ---- logs and local state ----
 *.log
