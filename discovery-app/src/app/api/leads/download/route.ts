@@ -18,7 +18,7 @@ const same = (a: string, b: string) => {
 };
 
 export async function POST(req: Request) {
-  if (!PIN) return NextResponse.json({ error: "Download is not set up. Add LEADS_PIN to .env.local." }, { status: 503 });
+  if (!PIN) return NextResponse.json({ error: "Download is not set up yet. Add LEADS_PIN in Vercel (Settings > Environment Variables) or in .env.local." }, { status: 503 });
   const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   const t = tries.get(who);
   if (t && t.until > Date.now()) return NextResponse.json({ error: "Too many wrong PINs. Try again in 10 minutes." }, { status: 429 });
