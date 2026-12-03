@@ -1,0 +1,389 @@
+<title>Client Records Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky toolbar of filters over a dense review table; a right-hand drawer edits one client field by field. */
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#18202b; --muted:#5d6878; --line:#dfe3ea; --soft:#eef1f6;
+  --accent:#1f5fbf; --accent-ink:#ffffff; --accent-soft:#e3ecfa;
+  --new:#dff3e4; --new-ink:#1d6b34; --chg:#fff3cd; --chg-ink:#7a5b00; --inf:#fde4d3; --inf-ink:#8a3f10;
+  --bad:#fbe0e0; --bad-ink:#9b1c1c; --pend:#e8e3fb; --pend-ink:#4b3a9c;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow:0 10px 30px rgba(20,30,50,.18);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151b; --panel:#181e26; --ink:#e6eaf0; --muted:#9aa6b6; --line:#2a3340; --soft:#1f2732;
+  --accent:#6ea3f5; --accent-ink:#0d1420; --accent-soft:#1d2c44;
+  --new:#173623; --new-ink:#8fdca6; --chg:#3a3115; --chg-ink:#f1d27a; --inf:#3d2617; --inf-ink:#f5b48a;
+  --bad:#3d1d1d; --bad-ink:#f3a0a0; --pend:#2a2546; --pend-ink:#c3b8fb; --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151b; --panel:#181e26; --ink:#e6eaf0; --muted:#9aa6b6; --line:#2a3340; --soft:#1f2732;
+  --accent:#6ea3f5; --accent-ink:#0d1420; --accent-soft:#1d2c44;
+  --new:#173623; --new-ink:#8fdca6; --chg:#3a3115; --chg-ink:#f1d27a; --inf:#3d2617; --inf-ink:#f5b48a;
+  --bad:#3d1d1d; --bad-ink:#f3a0a0; --pend:#2a2546; --pend-ink:#c3b8fb; --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:18px 14px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+h1{font-family:var(--f-display);font-size:24px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:13px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.stat{display:flex;flex-direction:column}
+.stat b{font-family:var(--f-display);font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .wrap{padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search],input[type=text],select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0}
+input[type=search]{flex:1 1 220px}
+select{flex:0 1 auto;max-width:190px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 11px}
+button:hover{background:var(--soft)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+button.ok{background:var(--new);color:var(--new-ink);border-color:transparent;font-weight:600}
+button.no{background:var(--bad);color:var(--bad-ink);border-color:transparent;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;background:var(--panel);color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+.notice{margin:10px 0 0;padding:9px 12px;border-radius:8px;background:var(--chg);color:var(--chg-ink);font-size:13px}
+main .wrap{padding-block:12px 40px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--muted);font-size:13px}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:980px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--soft);cursor:pointer;white-space:nowrap;user-select:none}
+th[data-sort]::after{content:" \2195";opacity:.35}
+th.asc::after{content:" \2191";opacity:1}th.desc::after{content:" \2193";opacity:1}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.sel{background:var(--accent-soft)}
+td .o{display:block;color:var(--muted);font-size:12px}
+td.id{color:var(--muted);width:56px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.p-pend{background:var(--pend);color:var(--pend-ink)}.p-new{background:var(--new);color:var(--new-ink)}
+.p-chg{background:var(--chg);color:var(--chg-ink)}.p-inf{background:var(--inf);color:var(--inf-ink)}
+.p-bad{background:var(--bad);color:var(--bad-ink)}.p-soft{background:var(--soft);color:var(--muted)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,15,25,.35);z-index:20}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--panel);z-index:21;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.dh{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:start;justify-content:space-between}
+.dh h2{font-family:var(--f-display);font-size:19px;margin:0;text-wrap:balance}
+.dh .sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.db{overflow-y:auto;padding:14px 18px 24px;display:flex;flex-direction:column;gap:14px;min-height:0;flex:1}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.field{border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:grid;gap:6px}
+.field.has-sug{border-color:var(--pend-ink)}
+.frow{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp div{min-width:0;font-size:13px;overflow-wrap:anywhere}
+.cmp small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.cmp .sug{background:var(--soft);border-radius:6px;padding:4px 7px}
+.field input{width:100%}
+.acts{display:flex;gap:6px}
+.acts button{padding:4px 10px;font-size:12.5px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.info dt{color:var(--muted)}.info dd{margin:0;overflow-wrap:anywhere}
+.info a{color:var(--accent)}
+textarea{width:100%;min-height:64px;resize:vertical}
+.saved{font-size:12px;color:var(--muted)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--chg);color:var(--chg-ink);padding:6px 10px;border-radius:8px;font-size:13px}
+@media (max-width:560px){.cmp{grid-template-columns:1fr} h1{font-size:20px} select{max-width:none;flex:1 1 45%}}
+@media (prefers-reduced-motion:no-preference){aside.drawer{animation:slide .16s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div>
+    <h1>Client Records Review</h1>
+    <p class="sub">1,937 clients. Compare your original data with what was found online, accept or reject each suggestion, or type your own correction.</p>
+  </div>
+  <div class="stats" id="stats" aria-live="polite"></div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <input type="search" id="q" placeholder="Search name, town, phone, address, notes…" aria-label="Search clients">
+  <select id="fCat" aria-label="Category"></select>
+  <select id="fTown" aria-label="Town"></select>
+  <select id="fSrc" aria-label="Data source"></select>
+  <select id="fStatus" aria-label="Account status"></select>
+  <select id="fConf" aria-label="Confidence"></select>
+  <select id="fOnline" aria-label="Online status"></select>
+  <button id="reset" type="button">Reset filters</button>
+  <div class="chips" role="group" aria-label="Show" id="views"></div>
+</div></div>
+
+<main><div class="wrap">
+  <div id="notice" class="notice" hidden></div>
+  <div class="meta">
+    <span id="count"></span>
+    <div class="bulk" id="bulk"></div>
+  </div>
+  <div class="tablebox">
+    <table>
+      <thead><tr>
+        <th data-sort="id">ID</th><th data-sort="name">Customer</th><th data-sort="cat">Category</th>
+        <th data-sort="nature">Business nature</th><th data-sort="town">Town</th><th data-sort="status">Account</th>
+        <th data-sort="src">Source</th><th data-sort="pending">Suggestions</th><th>Flags</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">Loading 1,937 clients…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pager" id="pager"></div>
+</div></main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Edit client"></aside>
+
+<script>
+const FIELDS=[["name","Name"],["type","Business type"],["nature","Business nature"],["country","Country"],["town","Town"],["branches","Branches"],["address","Address"],["phone","Phone"]];
+const CATS=["Pharmacy & Medical Store","Retail & Supermarket","Restaurant, Hotel & Food","Trading & Distribution","Agriculture & Veterinary","Manufacturing & Industry","Hospital, Clinic & Lab","Fuel & Lubricants","Real Estate & Construction","Education","Other / Services"];
+const PAGE=50;
+let DATA=[],BYID=new Map(),EDITS=new Map(),db=null,canWrite=true,dl=null;
+let state={q:"",cat:"",town:"",src:"",status:"",conf:"",online:"",view:"all",sort:"id",dir:1,page:0,open:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- edit model ---------- */
+function ed(id){return EDITS.get(id)||{fields:{},decisions:{},note:"",reviewed:false}}
+function hasSug(c,f){return !!c.s[f]&&norm(c.s[f])!==norm(c.o[f])}
+function fstate(c,f){const e=ed(c.id);
+  if(e.fields&&e.fields[f]!==undefined)return "edited";
+  if(!hasSug(c,f))return "same";
+  return (e.decisions&&e.decisions[f])||"pending"}
+function finalVal(c,f){const e=ed(c.id);
+  if(e.fields&&e.fields[f]!==undefined)return e.fields[f];
+  return (e.decisions&&e.decisions[f])==="accepted"?c.s[f]:c.o[f]}
+function finalCat(c){const e=ed(c.id);return e.cat!==undefined?e.cat:c.cat}
+function pendingOf(c){return FIELDS.filter(([f])=>fstate(c,f)==="pending").map(([f])=>f)}
+function isEdited(c){const e=EDITS.get(c.id);return !!e&&(Object.keys(e.fields||{}).length>0||Object.keys(e.decisions||{}).length>0||e.cat!==undefined||!!e.note)}
+
+/* ---------- persistence ---------- */
+const chains=new Map();
+function save(id,body){
+  body.updatedAt=new Date().toISOString();
+  EDITS.set(id,body);
+  if(!db){ls.set("edits-local",Object.fromEntries(EDITS));return Promise.resolve()}
+  const prev=chains.get(id)||Promise.resolve();
+  const next=prev.then(()=>db.collection("edits").doc("c"+id).set(JSON.parse(JSON.stringify(body)))).catch(err=>{
+    if(err&&err.code==="invalid_argument"){canWrite=false;showNotice("You have view-only access, so changes are not saved. Ask the owner for Contributor or Editor access.")}
+    else if(err&&err.code==="quota_exceeded")showNotice("The review store is full. Export your changes, then ask Claude to apply them.");
+    else showNotice("A change could not be saved. Check your connection and try again.");
+    setSaved("Not saved");
+  });
+  chains.set(id,next);setSaved("Saving…");next.then(()=>{if(chains.get(id)===next)setSaved("Saved")});
+  return next;
+}
+function setSaved(t){const el=document.querySelector(".saved");if(el)el.textContent=t}
+function mutate(id,fn){const cur=ed(id);const b=JSON.parse(JSON.stringify(cur));b.fields=b.fields||{};b.decisions=b.decisions||{};fn(b);return save(id,b)}
+function showNotice(t){const n=$("notice");n.textContent=t;n.hidden=false}
+
+/* ---------- filters ---------- */
+function opts(sel,label,values){sel.innerHTML=`<option value="">${esc(label)}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")}
+function count(arr){const m=new Map();arr.forEach(v=>{if(v)m.set(v,(m.get(v)||0)+1)});return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function buildFilters(){
+  opts($("fCat"),"All categories",CATS.filter(c=>DATA.some(d=>d.cat===c)).concat(DATA.some(d=>!d.cat)?["(none)"]:[]));
+  opts($("fTown"),"All towns",count(DATA.map(d=>d.s.town||d.o.town)));
+  opts($("fSrc"),"All sources",count(DATA.map(d=>d.src)));
+  opts($("fStatus"),"Current + not current",count(DATA.map(d=>d.status)));
+  opts($("fConf"),"Any confidence",["High","Medium","Low"]);
+  opts($("fOnline"),"Any online status",["Open / listed","Permanently closed","Not found online"]);
+  const views=[["all","All"],["pending","Has suggestions to review"],["review","Needs review"],["edited","Changed by you"],["reviewed","Marked reviewed"],["unreviewed","Not reviewed"]];
+  $("views").innerHTML=views.map(([k,l])=>`<button type="button" class="chip" data-view="${k}" aria-pressed="${state.view===k}">${l}</button>`).join("");
+  for(const [id,key] of [["fCat","cat"],["fTown","town"],["fSrc","src"],["fStatus","status"],["fConf","conf"],["fOnline","online"]]) $(id).value=state[key];
+  $("q").value=state.q;
+}
+function filtered(){
+  const q=norm(state.q);
+  return DATA.filter(c=>{
+    if(state.cat){const fc=finalCat(c);if(state.cat==="(none)"?fc:fc!==state.cat)return false}
+    if(state.town&&(c.s.town||c.o.town)!==state.town)return false;
+    if(state.src&&c.src!==state.src)return false;
+    if(state.status&&c.status!==state.status)return false;
+    if(state.conf&&c.conf!==state.conf)return false;
+    if(state.online){const o=c.online||"Not found online";if(o!==state.online)return false}
+    const v=state.view;
+    if(v==="pending"&&!pendingOf(c).length)return false;
+    if(v==="review"&&!c.review)return false;
+    if(v==="edited"&&!isEdited(c))return false;
+    if(v==="reviewed"&&!ed(c.id).reviewed)return false;
+    if(v==="unreviewed"&&ed(c.id).reviewed)return false;
+    if(q){const hay=norm([c.id,c.o.name,c.s.name,c.o.town,c.s.town,c.o.phone,c.s.phone,c.s.address,c.o.branches,c.o.nature,c.s.nature,c.cat,c.products,c.notes,c.contact].join(" "));if(!hay.includes(q))return false}
+    return true});
+}
+function sortKey(c,k){switch(k){case"id":return c.id;case"name":return norm(finalVal(c,"name"));case"cat":return finalCat(c);case"nature":return norm(finalVal(c,"nature"));
+  case"town":return norm(finalVal(c,"town"));case"status":return c.status;case"src":return c.src;case"pending":return -pendingOf(c).length;default:return 0}}
+
+/* ---------- render ---------- */
+function srcPill(c){if(c.src.startsWith("Online"))return `<span class="pill p-new">${esc(c.src.replace("Online - ",""))}</span>`;
+  if(c.src.startsWith("Inferred"))return `<span class="pill p-inf">Guessed</span>`;return `<span class="pill p-soft">Original only</span>`}
+function render(){
+  const rows=filtered();const k=state.sort,d=state.dir;
+  rows.sort((a,b)=>{const x=sortKey(a,k),y=sortKey(b,k);return (x<y?-1:x>y?1:a.id-b.id)*d});
+  const pages=Math.max(1,Math.ceil(rows.length/PAGE));if(state.page>=pages)state.page=pages-1;
+  const slice=rows.slice(state.page*PAGE,state.page*PAGE+PAGE);
+  $("count").textContent=`${rows.length.toLocaleString()} of ${DATA.length.toLocaleString()} clients`;
+  $("rows").innerHTML=slice.length?slice.map(c=>{
+    const p=pendingOf(c).length,e=ed(c.id),nm=finalVal(c,"name")||c.o.name;
+    const flags=[c.online==="Permanently closed"?'<span class="pill p-bad">Closed</span>':"",c.review?`<span class="pill p-chg" title="${esc(c.review)}">Check</span>`:"",e.reviewed?'<span class="pill p-new">Reviewed</span>':"",isEdited(c)&&!e.reviewed?'<span class="pill p-soft">Changed</span>':""].join(" ");
+    return `<tr tabindex="0" data-id="${c.id}" class="${state.open===c.id?"sel":""}">
+      <td class="id">${c.id}</td>
+      <td>${esc(nm)}${norm(nm)!==norm(c.o.name)?`<span class="o">was: ${esc(c.o.name)}</span>`:""}</td>
+      <td>${esc(finalCat(c)||"—")}</td>
+      <td>${esc(finalVal(c,"nature")||"—")}</td>
+      <td>${esc(finalVal(c,"town")||"—")}</td>
+      <td>${esc(c.status)}</td>
+      <td>${srcPill(c)}${c.conf?` <span class="o">${esc(c.conf)} confidence</span>`:""}</td>
+      <td>${p?`<span class="pill p-pend">${p} to review</span>`:'<span class="pill p-soft">None</span>'}</td>
+      <td>${flags}</td></tr>`}).join(""):`<tr><td colspan="9" class="empty">No clients match these filters. Try clearing the search or pressing Reset filters.</td></tr>`;
+  $("pager").innerHTML=`<button type="button" data-pg="-1" ${state.page<=0?"disabled":""}>Previous</button><span>Page ${state.page+1} of ${pages}</span><button type="button" data-pg="1" ${state.page>=pages-1?"disabled":""}>Next</button>`;
+  document.querySelectorAll("th[data-sort]").forEach(th=>{th.classList.toggle("asc",th.dataset.sort===k&&d===1);th.classList.toggle("desc",th.dataset.sort===k&&d===-1)});
+  renderStats();renderBulk(rows);
+}
+function renderStats(){
+  let pend=0,acc=0,rej=0,edt=0,rev=0;
+  DATA.forEach(c=>{FIELDS.forEach(([f])=>{const s=fstate(c,f);if(s==="pending")pend++;else if(s==="accepted")acc++;else if(s==="rejected")rej++;else if(s==="edited")edt++});if(ed(c.id).reviewed)rev++});
+  $("stats").innerHTML=[[pend,"Suggestions waiting"],[acc,"Accepted"],[rej,"Rejected"],[edt,"Typed by you"],[rev,"Clients reviewed"]].map(([n,l])=>`<div class="stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join("");
+}
+let bulkArmed=false;
+function renderBulk(rows){
+  const withP=rows.filter(c=>pendingOf(c).length);const n=withP.reduce((s,c)=>s+pendingOf(c).length,0);
+  const exp=`<button type="button" id="exportBtn">Export final CSV</button>`;
+  if(!canWrite){$("bulk").innerHTML=exp;return}
+  $("bulk").innerHTML=bulkArmed&&n?`<span class="confirm">Accept ${n.toLocaleString()} suggestions for ${withP.length.toLocaleString()} clients in this view? <button type="button" class="ok" id="bulkYes">Yes, accept</button><button type="button" id="bulkNo">Cancel</button></span>`
+    :`<button type="button" id="bulkBtn" ${n?"":"disabled"}>Accept all ${n.toLocaleString()} suggestions in view</button>${exp}`;
+}
+async function bulkAccept(){
+  const withP=filtered().filter(c=>pendingOf(c).length);bulkArmed=false;
+  let i=0;for(const c of withP){const p=pendingOf(c);await mutate(c.id,b=>p.forEach(f=>b.decisions[f]="accepted"));i++;
+    if(i%20===0){$("count").textContent=`Saving ${i} of ${withP.length}…`}}
+  render();
+}
+
+/* ---------- drawer ---------- */
+function stateChip(s){return {pending:'<span class="pill p-pend">Waiting</span>',accepted:'<span class="pill p-new">Accepted</span>',rejected:'<span class="pill p-bad">Rejected</span>',edited:'<span class="pill p-chg">Typed by you</span>',same:'<span class="pill p-soft">No change</span>'}[s]}
+function openDrawer(id){state.open=id;const c=BYID.get(id);const e=ed(id);const dis=canWrite?"":"disabled";
+  const fieldHtml=FIELDS.map(([f,l])=>{const s=fstate(c,f),sug=hasSug(c,f);
+    return `<div class="field ${s==="pending"?"has-sug":""}" data-f="${f}">
+      <div class="frow"><span class="flabel">${l}</span>${stateChip(s)}</div>
+      <div class="cmp"><div><small>Original</small>${esc(c.o[f])||"<em>empty</em>"}</div><div class="${sug?"sug":""}"><small>Suggested</small>${sug?esc(c.s[f]):"<em>no change</em>"}</div></div>
+      <input type="text" id="in-${f}" data-f="${f}" value="${esc(finalVal(c,f))}" aria-label="Final ${l}" ${dis}>
+      <div class="acts">${sug?`<button type="button" class="ok" data-act="accept" data-f="${f}" ${dis}>Accept suggestion</button><button type="button" class="no" data-act="reject" data-f="${f}" ${dis}>Keep original</button>`:""}${s==="edited"?`<button type="button" data-act="clear" data-f="${f}" ${dis}>Undo my edit</button>`:""}</div>
+    </div>`}).join("");
+  const p=pendingOf(c).length;
+  $("drawer").innerHTML=`
+   <div class="dh"><div><h2>${esc(finalVal(c,"name")||c.o.name)}</h2>
+     <div class="sub"><span class="pill p-soft">ID ${c.id}</span>${srcPill(c)}${c.conf?`<span class="pill p-soft">${esc(c.conf)} confidence</span>`:""}${c.online==="Permanently closed"?'<span class="pill p-bad">Closed on Google</span>':""}</div></div>
+     <button type="button" id="closeD" aria-label="Close">Close</button></div>
+   <div class="db">
+     ${c.review?`<div class="notice">Check this one: ${esc(c.review)}</div>`:""}
+     ${!canWrite?`<div class="notice">You can view but not change these records.</div>`:""}
+     <div class="frow">${p?`<button type="button" class="ok" id="accAll" ${dis}>Accept all ${p} suggestions</button><button type="button" class="no" id="rejAll" ${dis}>Keep all originals</button>`:'<span class="saved">No suggestions waiting for this client.</span>'}</div>
+     <div class="field"><div class="frow"><span class="flabel">Standard category</span>${e.cat!==undefined?stateChip("edited"):""}</div>
+       <select id="catSel" ${dis}>${["",...CATS].map(x=>`<option value="${esc(x)}" ${finalCat(c)===x?"selected":""}>${esc(x||"(none)")}</option>`).join("")}</select></div>
+     ${fieldHtml}
+     <div class="field"><span class="flabel">Your note</span><textarea id="note" placeholder="Anything to remember about this client (e.g. confirmed by phone)" ${dis}>${esc(e.note||"")}</textarea></div>
+     <dl class="info">
+       <dt>Account</dt><dd>${esc(c.status)}${c.first?` · first invoice ${esc(c.first)}`:""}${c.last?` · last ${esc(c.last)}`:""}</dd>
+       <dt>Products</dt><dd>${esc(c.products)||"—"}</dd>
+       ${c.contact?`<dt>Contact</dt><dd>${esc(c.contact)}</dd>`:""}${c.email?`<dt>Email</dt><dd>${esc(c.email)}</dd>`:""}
+       ${c.rating?`<dt>Google</dt><dd>${esc(c.rating)} ★ from ${esc(c.reviews)} reviews</dd>`:""}
+       ${c.match?`<dt>Name match</dt><dd>${esc(c.match)}%</dd>`:""}
+       <dt>Search notes</dt><dd>${esc(c.notes)||"—"}</dd>
+       ${c.link?`<dt>Source</dt><dd><a href="${esc(c.link)}" target="_blank" rel="noopener">Open source page</a></dd>`:""}
+     </dl>
+   </div>
+   <div class="df"><label><input type="checkbox" id="revChk" ${e.reviewed?"checked":""} ${dis}> Mark as reviewed</label><span class="saved">${db?"Changes save automatically":"Changes save in this browser only"}</span>
+     <span class="acts"><button type="button" id="prevC">Previous</button><button type="button" class="primary" id="nextC">Next client</button></span></div>`;
+  $("drawer").hidden=false;$("scrim").hidden=false;
+  document.querySelectorAll("tbody tr").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.id===id));
+}
+function closeDrawer(){state.open=null;$("drawer").hidden=true;$("scrim").hidden=true;render()}
+function step(dir){const rows=filtered();const k=state.sort,d=state.dir;rows.sort((a,b)=>{const x=sortKey(a,k),y=sortKey(b,k);return (x<y?-1:x>y?1:a.id-b.id)*d});
+  const i=rows.findIndex(c=>c.id===state.open);const n=rows[i+dir];if(n){openDrawer(n.id);$("drawer").querySelector(".db").scrollTop=0}}
+const typing=new Map();
+$("drawer").addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t)return;const id=state.open;const c=BYID.get(id);
+  if(t.id==="closeD")return closeDrawer();
+  if(t.id==="nextC")return step(1);if(t.id==="prevC")return step(-1);
+  if(t.id==="accAll"||t.id==="rejAll"){const p=pendingOf(c);mutate(id,b=>p.forEach(f=>b.decisions[f]=t.id==="accAll"?"accepted":"rejected")).then(()=>{});return openDrawer(id)}
+  const f=t.dataset.f;if(!f)return;
+  if(t.dataset.act==="accept")mutate(id,b=>{b.decisions[f]="accepted";delete b.fields[f]});
+  if(t.dataset.act==="reject")mutate(id,b=>{b.decisions[f]="rejected";delete b.fields[f]});
+  if(t.dataset.act==="clear")mutate(id,b=>{delete b.fields[f]});
+  openDrawer(id);
+});
+$("drawer").addEventListener("input",ev=>{const t=ev.target;const id=state.open;if(!id)return;
+  const key=t.id;clearTimeout(typing.get(key));setSaved("Typing…");
+  if(t.dataset.f||t.id==="note")typing.set(key,setTimeout(()=>commitText(t,id),600))});
+function commitText(t,id){typing.delete(t.id);const c=BYID.get(id);
+  if(t.dataset.f){const f=t.dataset.f,v=t.value.trim();
+    if(v===String(finalVal(c,f)).trim())return Promise.resolve();
+    return mutate(id,b=>{const base=(b.decisions[f]==="accepted")?c.s[f]:c.o[f];if(v===String(base).trim())delete b.fields[f];else b.fields[f]=v})}
+  if(t.id==="note"&&t.value!==(ed(id).note||""))return mutate(id,b=>{b.note=t.value});
+  return Promise.resolve()}
+$("drawer").addEventListener("change",ev=>{const t=ev.target;const id=state.open;const c=BYID.get(id);
+  if(t.id==="catSel")mutate(id,b=>{if(t.value===c.cat)delete b.cat;else b.cat=t.value});
+  if(t.id==="revChk")mutate(id,b=>{b.reviewed=t.checked});
+  if(t.dataset.f){clearTimeout(typing.get(t.id));commitText(t,id);openDrawer(id)}
+  if(t.id==="note"){clearTimeout(typing.get(t.id));commitText(t,id)}});
+$("scrim").addEventListener("click",closeDrawer);
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&state.open)closeDrawer()});
+
+/* ---------- table + filter events ---------- */
+$("rows").addEventListener("click",ev=>{const tr=ev.target.closest("tr[data-id]");if(tr)openDrawer(+tr.dataset.id)});
+$("rows").addEventListener("keydown",ev=>{if(ev.key==="Enter"){const tr=ev.target.closest("tr[data-id]");if(tr)openDrawer(+tr.dataset.id)}});
+document.querySelector("thead").addEventListener("click",ev=>{const th=ev.target.closest("th[data-sort]");if(!th)return;const k=th.dataset.sort;
+  if(state.sort===k)state.dir*=-1;else{state.sort=k;state.dir=1}state.page=0;render()});
+$("pager").addEventListener("click",ev=>{const b=ev.target.closest("button[data-pg]");if(!b)return;state.page+=+b.dataset.pg;render();window.scrollTo({top:0})});
+let qt;$("q").addEventListener("input",ev=>{clearTimeout(qt);qt=setTimeout(()=>{state.q=ev.target.value;state.page=0;persistFilters();render()},200)});
+for(const [id,key] of [["fCat","cat"],["fTown","town"],["fSrc","src"],["fStatus","status"],["fConf","conf"],["fOnline","online"]])
+  $(id).addEventListener("change",ev=>{state[key]=ev.target.value;state.page=0;bulkArmed=false;persistFilters();render()});
+$("views").addEventListener("click",ev=>{const b=ev.target.closest("[data-view]");if(!b)return;state.view=b.dataset.view;state.page=0;bulkArmed=false;
+  document.querySelectorAll("#views .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.view===state.view));persistFilters();render()});
+$("reset").addEventListener("click",()=>{Object.assign(state,{q:"",cat:"",town:"",src:"",status:"",conf:"",online:"",view:"all",page:0});bulkArmed=false;persistFilters();buildFilters();render()});
+$("bulk").addEventListener("click",ev=>{const t=ev.target;
+  if(t.id==="bulkBtn"){bulkArmed=true;render()}else if(t.id==="bulkNo"){bulkArmed=false;render()}else if(t.id==="bulkYes")bulkAccept();else if(t.id==="exportBtn")exportCsv()});
+function persistFilters(){const {open,...f}=state;ls.set("filters",f)}
+
+/* ---------- export ---------- */
+async function exportCsv(){
+  const head=["Client ID","Original Name",...FIELDS.map(([,l])=>"Final "+l),"Final Category","Account Status","Online Status","Reviewed","Accepted","Rejected","Typed","Waiting","Note"];
+  const q=v=>{v=String(v??"");return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+  const lines=[head.map(q).join(",")];
+  for(const c of DATA){const e=ed(c.id);const st=FIELDS.map(([f])=>fstate(c,f));
+    lines.push([c.id,c.o.name,...FIELDS.map(([f])=>finalVal(c,f)),finalCat(c),c.status,c.online,e.reviewed?"Yes":"",
+      st.filter(s=>s==="accepted").length,st.filter(s=>s==="rejected").length,st.filter(s=>s==="edited").length,st.filter(s=>s==="pending").length,e.note||""].map(q).join(","))}
+  const csv="﻿"+lines.join("\r\n");
+  if(!dl){showNotice("Downloading isn't available in this view. Ask Claude to export the reviewed data to Excel instead.");return}
+  try{await dl.save({filename:"clients_reviewed.csv",data:csv})}catch(e){if(e&&e.code!=="declined")showNotice("The file could not be saved. Try again in a moment.")}
+}
+
+/* ---------- boot ---------- */
+(async function(){
+  const f=ls.get("filters");if(f)Object.assign(state,f,{page:0});
+  try{DATA=await (await fetch("clients.json")).json()}catch(e){$("rows").innerHTML='<tr><td colspan="9" class="empty">The client list could not be loaded. Reload the page to try again.</td></tr>';return}
+  DATA.forEach(c=>BYID.set(c.id,c));
+  buildFilters();render();
+  const claude=window.claude;if(!claude||!claude.use){const local=ls.get("edits-local");if(local)for(const k in local)EDITS.set(+k,local[k]);showNotice("Shared saving isn't available here, so changes are kept in this browser only.");render();return}
+  claude.use("downloads").then(d=>{dl=d}).catch(()=>{});
+  claude.use("user").then(async u=>{if(!u)return;const w=await u.can("data.write");if(w===false){canWrite=false;render()}}).catch(()=>{});
+  db=await claude.use("db");
+  if(!db){const local=ls.get("edits-local");if(local)for(const k in local)EDITS.set(+k,local[k]);showNotice("Sign in to save changes for everyone. For now, changes are kept in this browser only.");render();return}
+  const timer=setTimeout(()=>showNotice("Saved changes are taking a while to load. What you see may be missing recent edits."),10000);
+  db.collection("edits").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);const n=$("notice");if(n.textContent.startsWith("Saved changes are taking"))n.hidden=true}
+    snap.docChanges().forEach(ch=>{const id=+ch.doc.id.slice(1);if(ch.type==="removed")EDITS.delete(id);else EDITS.set(id,ch.doc.data())});
+    if(!state.open)render();else renderStats();
+  },err=>{clearTimeout(timer);showNotice("Saved changes could not be loaded. Edits you make now may not be shared.")});
+})();
+</script>

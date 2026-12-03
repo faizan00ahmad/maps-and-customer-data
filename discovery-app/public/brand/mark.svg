@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="31" fill="#fff"/>
+  <path d="M10 27 C 20 12, 40 9, 55 15 C 40 13, 24 17, 15 28 Z" fill="#F6B54C"/>
+  <text x="33" y="50" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" font-size="34" fill="#029640">E</text>
+</svg>

@@ -1,0 +1,23 @@
+# ---- client and customer data: never commit (this repo is public) ----
+*.xlsx
+*.xls
+*.csv
+*.jsonl
+web_results.json
+geocode_cache.json
+geocode_osm.json
+pin_queries.json
+review_app/clients.json
+discovery-app/public/data/
+leads*
+
+# ---- logs and local state ----
+*.log
+__pycache__/
+.claude/settings.local.json
+
+# ---- node / next ----
+node_modules/
+.next/
+discovery-app/.env*.local
+*.tsbuildinfo
