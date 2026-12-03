@@ -8,7 +8,7 @@ geocode_cache.json
 geocode_osm.json
 pin_queries.json
 review_app/clients.json
-discovery-app/public/data/
+# discovery-app/public/data/clients.json is committed on purpose: Vercel needs it for the map
 /leads*
 
 # ---- logs and local state ----
