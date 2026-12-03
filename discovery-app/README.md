@@ -65,3 +65,8 @@ A submission needs a business name and a valid Pakistani phone number (checked i
   the recommended product with three plain-language outcomes (`src/lib/outcomes.ts`, written from the module lists on
   edusoftsolutions.com — edit freely), the three nearest clients (numbered 1–3, matching numbered pins), a client
   testimonial from the Edusoft site where one fits the business type, and a city-by-city breakdown.
+
+## Downloading leads
+
+Open `/leads` (for example http://localhost:3000/leads), enter the team PIN, and the current `Edusoft Leads.xlsx` downloads.
+The PIN is set by `LEADS_PIN` in `.env.local`, which is never committed. After five wrong tries, that address is locked out for 10 minutes.
